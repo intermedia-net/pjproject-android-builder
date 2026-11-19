@@ -1,5 +1,15 @@
 # Change Log
 
+## Version 3.0.0 (unreleased)
+
+* **Breaking:** removed `build`. The image no longer builds or configures PJSIP (no `config_site.h`, configure flags or ABI loop). pjproject builds PJSIP with `android_framework/build_android.sh` (APPS-30898).
+  * pjproject branches that still run `cd /home && ./build` must pin the previous image by digest: `ghcr.io/intermedia-net/pjproject-android-builder@sha256:<TODO: digest of :master before this change>`.
+* Removed the PJSIP-only settings: `PJSIP_GENERATED_ROOT_DIR_NAME`, `REMOVE_TOOLS`, `SET_PERMISSIONS`, `OWNER`, and the `PJSIP_*` env vars and volumes in the Dockerfile.
+* bcg729: pinned to `1.1.1` (same C sources as the master used before) and cloned from the GitHub mirror, since `gitlab.linphone.org` was unreachable.
+* Downloads retry on failure (`--fail --retry 5 --retry-all-errors`).
+* Opus and bcg729 build failures now fail the image build instead of being ignored.
+* Image tags: git tags `vX.Y.Z` publish `:X.Y.Z`.
+
 ## Version 2.6.0 (2022-11-22)
 
 * Add patch to allow exporting of RtcpFb event data to pjsua2
