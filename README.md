@@ -1,72 +1,43 @@
 # PJSIP Android Builder
 
-Easily build PJSIP with: OpenSSL, Opus and G.729 (without Intel IPP) for Android.
+Docker image with the toolchain and prebuilt dependencies needed to build PJSIP for Android: `ghcr.io/intermedia-net/pjproject-android-builder`.
 
-## Purpose
+The image does **not** build or configure PJSIP. `config_site.h`, the configure flags, the ABIs and the build script all live in pjproject, in [`android_framework/`](https://github.com/intermedia-net/pjproject/tree/release/im-2.14.1/android_framework). pjproject's `android-release.yml` runs `android_framework/build_android.sh` inside this image.
 
-I needed an easily replicable build system to build PJSIP <http://www.pjsip.org/> native library with NDK for Android. 
-So, I created an Ubuntu docker container (22.04 LTS) and wrote some scripts to download, install all the requirements needed to make it a complete build environment and some automated build scripts.
-If you want to contribute, your help is really appreciated :)
+## What the image provides
 
-## Support - PJSIP 2.13+
+| Component | Version | Location |
+|---|---|---|
+| JDK | OpenJDK 17 | system |
+| Android NDK | r28c | `$DOWNLOAD_DIR/android-ndk-r28c` |
+| Android SDK | cmd tools 7302050, platform 28, build-tools 33.0.2 | `$DOWNLOAD_DIR/android-sdk-linux` |
+| SWIG | 4.2.1 | `/usr/local/bin/swig` |
+| OpenSSL | 3.1.2 | `$BUILD_DIR/openssl-build-output/libs/<abi>` |
+| Opus | 1.6.1 | `$BUILD_DIR/opus-build-output/libs/<abi>` |
+| bcg729 | 1.1.1 | `$BUILD_DIR/bcg729-build-output/libs/<abi>` |
 
-Using Android API `28`.
-Default versions included:
+- `DOWNLOAD_DIR=/home/tools` and `BUILD_DIR=/home/output`.
+- Each dependency directory contains `lib/` (static `.a`) and `include/`.
+- The ABIs are `armeabi-v7a x86 arm64-v8a x86_64` at API 28 (`TARGET_ARCHS` and `TARGET_ANDROID_API` in `config.conf`). The ABIs pjproject builds must be a subset of these.
 
-- Android Cmd Tools: `8512546`
-- Android NKD: `r26c`
-- OpenSSL: `3.1.2` (Uses NDK Level 28)
-- Opus: `1.3.1`
-- bcg729: `1.1.1`
-- Swig: `4.0.2`
+## Changing a version
 
-## Setup
+Edit `config.conf` (and `Opus-Android.mk` for Opus build flags). `prepare-build-system` runs during `docker build`. It downloads and builds everything, and fails if any download or dependency build fails.
 
-You can install everything on your local machine, or (the way I do) use an Ubuntu Docker container and mount an external volume with this repo. E.g.:
+To build the image locally (slow on Apple Silicon, since everything runs under amd64 emulation):
 
-```bash
-docker run -it --name pjsip-builder -v /path/to/host/repo:/home ubuntu bash
+```sh
+docker build --platform linux/amd64 -t pjproject-android-builder:local .
 ```
 
-### Configuration
+## Published tags
 
-1. Clone this repo on your machine or in the mounted volume inside your container.
-2. Properly configure the `config.conf` file. It's possible to configure libraries versions and build settings by editing it. The settings in the `Support` section above have been tested. Please read the comments in the file for more details. Now single libraries can be configured to be compiled with PJSIP without further editing, just enable the switches in the config file.
-3. In the `config.conf` file there are some toggles to apply patches ([`fixed_callid`](patches/fixed_callid)). See the respective README for more info.
+`.github/workflows/main.yml` builds and pushes the image:
 
-### Prepare Environment
+- push to `master` → `:master`
+- git tag `vX.Y.Z` → `:X.Y.Z`
 
-1. Execute `./prepare-build-system`
-2. If everything goes well you should see all the compiled libraries (opus, openssl, bcg729) in the **output** folder.
-
-## Build PJSIP
-
-After you have successfully set up everything, to build PJSIP execute `./build`
-
-The script is going to create a new folder inside the output named **pjsip-output-build** organized as follows:
-
-```none
-pjsip-output-build
- |-- logs/  contains the full build log for each target architecture
- |-- lib/   contains the compiled libraries for each target architecture
- |-- java/   contains PJSUA Java wrapper to work with the library
-```
-
-If something goes wrong during the compilation of a particular target architecture, the main script will be terminated and you can see the full log in `./pjsip-output-build/logs/<arch>.log`. So for example if there's an error for **x86**, you can see the full log in `./pjsip-output-build/logs/x86.log`
-
-#### x86 Relocation
-
-To fix the issue, popping up in recent NDK versions. I've used the fix proposed by @alexmelnikov [here](https://github.com/VoiSmart/pjsip-android-builder/pull/28/commits/b4b1868b741f7eae037ea8b7ab274c8f1ac2c3e8), but I have applied it only for `x86` arch.
-
-## Build Libraries only
-
-This project has separate independent script to build only single libraries:
-
-- Bcg729
-- OpenSSL
-- Opus
-
-If you want to build a single library, or just change it's version, you can disable everything except the library you want to build from the `config.conf` file and specify the version you want (of course you would also need the NDK). Then execute the `prepare-build-system` script. If the environment is ready you can also just run the lib dedicated script.
+Prefer pinning a version tag from pjproject over `:master`.
 
 ## License
 
