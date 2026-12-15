@@ -2,6 +2,9 @@
 
 . config.conf
 
+# Retry flaky downloads, and fail on HTTP errors instead of saving an error page
+CURL_OPTS=(--fail --location --retry 5 --retry-all-errors --retry-delay 5)
+
 # Check if script is run with sudo privileges
 HAS_PRIVILEGES=$(id -u)
 if [ $HAS_PRIVILEGES -ne 0 ]
@@ -14,7 +17,6 @@ fi
 if [ ! -d "$DOWNLOAD_DIR" ]
 then
   mkdir $DOWNLOAD_DIR
-  mkdir $DOWNLOAD_DIR/$PJSIP_DIR_NAME
 fi
 
 # Create Build directory if it does not exist
@@ -43,7 +45,7 @@ then
     echo ""
 
     cd $DOWNLOAD_DIR
-    curl -L -# -o ndk.zip "$NDK_DOWNLOAD_URL" 2>&1
+    curl "${CURL_OPTS[@]}" -# -o ndk.zip "$NDK_DOWNLOAD_URL" 2>&1
     rm -rf "$NDK_DIR_NAME"
     echo ""
     echo "Android NDK downloaded!"
@@ -63,7 +65,7 @@ then
     echo ""
     echo "Downloading Android CMD Line Tools version ${CMD_TOOLS_VERSION} ..."
     cd $DOWNLOAD_DIR
-    curl -L -# -o $CMD_ZIP_FILE $CMD_TOOLS_DOWNLOAD_URL 2>&1
+    curl "${CURL_OPTS[@]}" -# -o $CMD_ZIP_FILE $CMD_TOOLS_DOWNLOAD_URL 2>&1
     echo ""
     echo "Android CMD Tools downloaded!"
     echo "Extracting Android CMD Tools ..."
@@ -112,7 +114,7 @@ then
     echo "Downloading SWIG ${SWIG_VERSION} ..."
     echo ""
     cd $DOWNLOAD_DIR
-    curl -L -# -o swig.tar.gz "$SWIG_DOWNLOAD_URL" 2>&1
+    curl "${CURL_OPTS[@]}" -# -o swig.tar.gz "$SWIG_DOWNLOAD_URL" 2>&1
     rm -rf "$SWIG_DIR_NAME"
     echo "SWIG downloaded!"
     echo "Extracting SWIG ..."
@@ -136,7 +138,7 @@ then
     echo ""
 
     cd $DOWNLOAD_DIR
-    curl -L -# -o openssl.tar.gz "$OPENSSL_DOWNLOAD_URL" 2>&1
+    curl "${CURL_OPTS[@]}" -# -o openssl.tar.gz "$OPENSSL_DOWNLOAD_URL" 2>&1
     rm -rf "$OPENSSL_DIR_NAME"
     echo "OpenSSL downloaded!"
     echo "Extracting OpenSSL ..."
@@ -151,13 +153,13 @@ then
     echo "Downloading Opus ${OPUS_VERSION} ..."
     echo ""
     cd "$DOWNLOAD_DIR"
-    curl -L -# -o opus.tar.gz "$OPUS_DOWNLOAD_URL" 2>&1
+    curl "${CURL_OPTS[@]}" -# -o opus.tar.gz "$OPUS_DOWNLOAD_URL" 2>&1
     rm -rf "${OPUS_DIR_NAME}"
     echo "Opus downloaded!"
     echo "Extracting Opus ..."
     tar xzf opus.tar.gz && rm -rf opus.tar.gz
     cd ${BASEDIR}
-    ./opus-build || true
+    ./opus-build
 fi
 
 if [ "${DOWNLOAD_BCG729}" == "1" ]
@@ -168,11 +170,11 @@ then
     cd "$DOWNLOAD_DIR"
     rm -rf "${BCG729_DIR_NAME}"
     mkdir $BCG729_DIR_NAME
-    git clone -b $BCG729_VERSION $BCG729_DOWNLOAD_URL $BCG729_DIR_NAME
+    git clone --depth 1 -b $BCG729_VERSION $BCG729_DOWNLOAD_URL $BCG729_DIR_NAME
     echo "bcg729 downloaded!"
     cd ${BASEDIR}
-    ./bcg729-build || true
+    ./bcg729-build
 fi
 
 echo ""
-echo "The build system is ready! Execute: ./build to build PJSIP"
+echo "The build system is ready! PJSIP is built by pjproject's android_framework/build_android.sh"
